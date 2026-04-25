@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleScope {
+  ADMIN
+  MANAGER
+  VIEWER
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  LEAVE
+  UNAVAILABLE
+}
+
+enum AllocationSource {
+  AUTO
+  MANUAL_OVERRIDE
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  OVERRIDE
+}
+
+enum AllocationRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  roleScope    RoleScope   @default(VIEWER)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  auditEvents  AuditEvent[]
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  people      PersonRole[]
+  places      PlaceRole[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Person {
+  id              String                @id @default(cuid())
+  employeeCode    String                @unique
+  name            String
+  email           String                @unique
+  preferredPlaces String[]
+  personRoles     PersonRole[]
+  availability    PersonAvailability[]
+  allocations     Allocation[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([name])
+}
+
+model Place {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  name        String
+  capacity    Int         @default(1)
+  placeRoles  PlaceRole[]
+  allocations Allocation[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([name])
+}
+
+model PersonRole {
+  id         String   @id @default(cuid())
+  personId   String
+  roleId     String
+  level      Int      @default(3)
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([personId, roleId])
+  @@index([personId])
+  @@index([roleId])
+}
+
+model PlaceRole {
+  id         String   @id @default(cuid())
+  placeId    String
+  roleId     String
+  place      Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([placeId, roleId])
+  @@index([placeId])
+  @@index([roleId])
+}
+
+model PersonAvailability {
+  id        String             @id @default(cuid())
+  personId  String
+  month     String
+  status    AvailabilityStatus
+  note      String?
+  person    Person             @relation(fields: [personId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([personId, month])
+  @@index([month])
+}
+
+model AllocationRun {
+  id            String              @id @default(cuid())
+  month         String              @unique
+  status        AllocationRunStatus @default(PENDING)
+  fairnessIndex Float               @default(0)
+  startedAt     DateTime?
+  completedAt   DateTime?
+  error         String?
+  allocations   Allocation[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([status])
+}
+
+model Allocation {
+  id            String           @id @default(cuid())
+  allocationRunId String
+  month         String
+  personId      String
+  placeId       String
+  source        AllocationSource @default(AUTO)
+  fairnessScore Float
+  person        Person           @relation(fields: [personId], references: [id], onDelete: Cascade)
+  place         Place            @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  allocationRun AllocationRun    @relation(fields: [allocationRunId], references: [id], onDelete: Cascade)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([month])
+  @@index([personId])
+  @@index([placeId])
+}
+
+model AuditEvent {
+  id          String     @id @default(cuid())
+  action      AuditAction
+  actorId     String
+  resource    String
+  resourceId  String
+  beforeData  Json?
+  afterData   Json?
+  reason      String?
+  actor       User       @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@index([resource, resourceId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  recipient   String
+  title       String
+  message     String
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([recipient, createdAt])
+}
+
+model ImportJob {
+  id            String   @id @default(cuid())
+  type          String
+  status        String
+  totalRows     Int      @default(0)
+  successRows   Int      @default(0)
+  failedRows    Int      @default(0)
+  details       Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([type, status])
+}

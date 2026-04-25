@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: oklch(98% 0.008 210);
+  --panel: oklch(99% 0.004 210);
+  --elevated: oklch(96% 0.01 210);
+  --line: oklch(87% 0.015 220);
+  --ink: oklch(24% 0.02 220);
+  --muted: oklch(46% 0.025 220);
+  --accent: oklch(66% 0.15 205);
+  --accent-ink: oklch(98% 0.01 210);
+  --danger: oklch(58% 0.2 30);
+}
+
+@theme inline {
+  --font-sans: var(--font-manrope);
+  --font-serif: var(--font-fraunces);
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-manrope), sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-fraunces), serif;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 40%, white);
+  color: var(--ink);
+}
